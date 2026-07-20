@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "texnomic-skills",
+  "description": "Texnomic engineering skills: house C# coding standards and architecture conventions for AI coding agents.",
+  "owner": {
+    "name": "Mohamed Samy (Texnomic)"
+  },
+  "plugins": [
+    {
+      "name": "texnomic-coding-standards",
+      "description": "Texnomic house C# coding standards: PascalCase everything, pattern-match negation, primary constructors, Manager/Service architecture, Serilog ritual.",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "texnomic-coding-standards",
+  "version": "1.0.0",
+  "description": "Texnomic house C# coding standards for Codex: PascalCase everything, pattern-match negation, primary constructors, Manager/Service architecture, Serilog structured-logging ritual.",
+  "author": {
+    "name": "Mohamed Samy (Texnomic)",
+    "url": "https://github.com/Texnomic"
+  },
+  "homepage": "https://github.com/Texnomic/Skills.CodingStandards",
+  "repository": "https://github.com/Texnomic/Skills.CodingStandards",
+  "license": "MIT",
+  "keywords": [
+    "csharp",
+    "dotnet",
+    "coding-standards",
+    "code-style",
+    "architecture",
+    "skills",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Texnomic Coding Standards",
+    "shortDescription": "Texnomic house C# style and architecture conventions",
+    "longDescription": "Make Codex write C# in the Texnomic house dialect: PascalCase locals and fields, type-echo naming, `is false`/`is null` pattern negation, blank-line vertical rhythm, primary constructors, Manager/Service federation with wrapped hosted services, queue workers with job-carried completion, and the Serilog structured-logging ritual.",
+    "developerName": "Mohamed Samy (Texnomic)",
+    "category": "Development",
+    "capabilities": [
+      "Instructions"
+    ],
+    "websiteURL": "https://github.com/Texnomic/Skills.CodingStandards",
+    "defaultPrompt": [
+      "Use texnomic-coding-standards for this C# task.",
+      "Review this C# code against the Texnomic house style.",
+      "Refactor this file to match the Texnomic coding standards."
+    ],
+    "brandColor": "#512BD4",
+    "composerIcon": "./logo.png",
+    "logo": "./logo.png"
+  }
+}

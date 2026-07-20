@@ -1,0 +1,3 @@
+# Loads the Texnomic C# conventions read-only into every aider chat.
+# Merge this key into your existing .aider.conf.yml if you already have one.
+read: [CONVENTIONS.md]

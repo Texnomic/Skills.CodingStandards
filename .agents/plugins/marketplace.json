@@ -1,0 +1,21 @@
+{
+  "name": "texnomic-skills",
+  "interface": {
+    "displayName": "Texnomic Coding Standards"
+  },
+  "plugins": [
+    {
+      "name": "texnomic-coding-standards",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/Texnomic/Skills.CodingStandards.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
+    }
+  ]
+}

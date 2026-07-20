@@ -1,0 +1,4 @@
+{
+  "name": "texnomic-coding-standards",
+  "description": "Texnomic house C# coding standards and architecture conventions: PascalCase everything (locals included), type-echo naming, `is false`/`is null` pattern negation, primary constructors, Manager/Service federation, wrapped hosted services, Serilog structured-logging ritual, errors-as-values workers."
+}

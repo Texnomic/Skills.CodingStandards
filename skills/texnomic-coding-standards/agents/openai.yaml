@@ -1,0 +1,7 @@
+interface:
+  display_name: "Texnomic Coding Standards"
+  short_description: "House C# dialect and architecture conventions"
+  default_prompt: "Use $texnomic-coding-standards when writing, reviewing, or refactoring C#."
+
+policy:
+  allow_implicit_invocation: true
