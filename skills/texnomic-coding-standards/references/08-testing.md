@@ -76,6 +76,68 @@ seams — by design. Tests wire **real** components:
   variation: a small concrete test implementation behind the existing seam, or test
   configuration — not a generated mock.
 
+## Test data — real samples, never placeholders
+
+Tests exercise the shapes production sees. Placeholder values (`"foo"`, `"test1"`, `"aaa"`,
+random GUIDs standing in for structured input) are banned wherever a real shape exists — use a
+genuine sample: a real statement, a captured payload, an actual file. Small samples are
+hardcoded inline; anything bigger is a fixture artifact.
+
+- `TestData/` in the test project holds fixture artifacts, grouped by scenario
+  (`TestData/Payloads/`, `TestData/Statements/`). Checked-in files are marked
+  `CopyToOutputDirectory=PreserveNewest` and loaded by path relative to
+  `AppContext.BaseDirectory`.
+- Artifacts **too big for git** live under `TestData/External/`, which is added to
+  `.gitignore`. The `{Resource}Fixture` that owns them downloads each artifact on first run
+  **only when missing**, so every later run — and every test class sharing the fixture — reuses
+  the cached copy:
+
+```csharp
+public sealed class CorpusFixture : IAsyncLifetime
+{
+    private const string CorpusUrl = "https://datasets.example.com/corpus-v3.db";
+
+    public string CorpusPath { get; } = Path.Combine(AppContext.BaseDirectory, "TestData", "External", "Corpus.db");
+
+    public async ValueTask InitializeAsync()
+    {
+        if (File.Exists(CorpusPath))
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(CorpusPath));
+
+        using var HttpClient = new HttpClient();
+
+        await using var Stream = await HttpClient.GetStreamAsync(CorpusUrl);
+
+        await using var FileStream = File.Create(CorpusPath);
+
+        await Stream.CopyToAsync(FileStream);
+    }
+
+    public async ValueTask DisposeAsync() => await ValueTask.CompletedTask;
+}
+```
+
+Pin the artifact (version it in the URL or file name) so a cached copy and a fresh download are
+always the same bytes; delete the folder to force a re-fetch.
+
+## No empty or superficial tests
+
+Every test must be able to fail on a plausible regression. Before keeping a test, answer:
+*"what code change would make this go red?"* No answer — no test.
+
+- No body-less, commented-out, or permanently-`Skip`ped tests; implement or delete.
+- Never assert the arrange: `Assert.NotNull(Thing)` right after constructing `Thing` proves
+  nothing.
+- No tautologies — asserting a value equals itself, or re-asserting what `[InlineData]` injected.
+- "Does not throw" is a valid assertion only where never-throwing is the documented contract
+  (the hot-path parsing register); everywhere else assert the resulting state or returned value.
+- Coverage is a byproduct, never the goal — a test that exists to move a percentage gets deleted
+  in review.
+
 ## Assertions
 
 - Plain xUnit `Assert` — no assertion libraries.

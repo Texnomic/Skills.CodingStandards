@@ -20,7 +20,7 @@ conventions — camelCase locals, `_fields`, `!x`, and if/else value selection a
 | Exceptions, logging, cancellation | [05-error-handling](references/05-error-handling.md) |
 | Language idioms: async, locks, records, unions, parsers | [06-code-style](references/06-code-style.md) |
 | Refactoring, code review, PR acceptance | [07-solid-dry](references/07-solid-dry.md) |
-| Writing or reviewing tests | [08-testing](references/08-testing.md) |
+| Writing or reviewing tests (real data, TestData/, no superficial tests) | [08-testing](references/08-testing.md) |
 
 ## 9 non-negotiables — every line of C#
 
