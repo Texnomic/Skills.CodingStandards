@@ -84,7 +84,7 @@ Installed into a target repository, the standards are picked up by:
 ## The dialect, in one glance
 
 ```csharp
-public class CacheExpiryService(ILogger Logger, IOptionsMonitor<ServiceOptions> OptionsMonitor,
+public sealed class CacheExpiryService(ILogger Logger, IOptionsMonitor<ServiceOptions> OptionsMonitor,
     CacheManager CacheManager, LockManager LockManager) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken StoppingToken)
@@ -117,8 +117,8 @@ public class CacheExpiryService(ILogger Logger, IOptionsMonitor<ServiceOptions> 
 
 PascalCase locals and fields (no `_` prefixes), type-echo naming (`Target Target`), `is false` /
 `is null` instead of `!x` / `== null`, one blank line between statements, primary constructors,
-caught exceptions named `Error`, zero `using` directives (GlobalUsings), structured Serilog
-templates with `[{Service}]` + `nameof`. The
+sealed by default, C# 15 unions for errors-as-values, caught exceptions named `Error`, zero
+`using` directives (GlobalUsings), structured Serilog templates with `[{Service}]` + `nameof`. The
 [reference docs](skills/texnomic-coding-standards/references/) carry the full rationale.
 
 ## Repository layout
@@ -126,7 +126,7 @@ templates with `[{Service}]` + `nameof`. The
 ```
 ├── skills/texnomic-coding-standards/   # canonical Agent Skill (edit HERE)
 │   ├── SKILL.md                        # the rule card
-│   ├── references/01..07-*.md          # deep-dive docs, loaded on demand
+│   ├── references/01..08-*.md          # deep-dive docs, loaded on demand
 │   └── agents/openai.yaml              # Codex/ChatGPT skill metadata
 ├── adapters/                           # generated per-vendor rule files (do not edit)
 ├── scripts/

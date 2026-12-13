@@ -33,8 +33,9 @@ Via **template method** and **registry**, not inheritance-for-extension:
   new class + one registration, no central edits.
 - Registry over switch: extend an *open* set by registering a handler, never by editing a
   central `switch`.
-- *Closed* sets (enums) stay switch expressions with a throwing `_` arm — that arm is the
-  guarantee the set is closed.
+- *Closed* sets stay switch expressions. Model them as C# 15 unions or `closed` hierarchies where
+  cases carry data — the compiler then guarantees exhaustiveness with no `_` arm; enums keep the
+  throwing `_` arm as their closed-set guarantee.
 
 ### L — Liskov
 

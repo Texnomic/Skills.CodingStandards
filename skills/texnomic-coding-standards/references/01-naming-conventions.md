@@ -71,7 +71,7 @@ public async Task StartAsync(CancellationToken CancellationToken)    // Cancella
 | `Helper` | static platform/utility class | stateless |
 | `{Type}Extensions` | static extension-method class | one file per extended type |
 | `Hub`, `Controller`, `{Name}Options`, `{Service}Exception` | as expected | — |
-| *(none)* | domain data types (records, enums) | no role suffix |
+| *(none)* | domain data types (records, enums, unions) | no role suffix; unions read as the decision they carry (`ExecutionResult`) |
 
 ## Methods
 
@@ -112,8 +112,8 @@ public enum StatementKind { Read = 0, Write = 1, SchemaWrite = 2, System = 3 }
   ([06-code-style.md](06-code-style.md)).
 - One public type per file, file named after the type. Relaxation: a family of tightly-coupled
   sibling records may share one collectively-named file.
-- All data shapes (records, enums, jobs, DTOs) live in `Models/` — no per-kind fragmentation —
-  until the project outgrows one folder; then split by concern.
+- All data shapes (records, enums, unions, jobs, DTOs) live in `Models/` — no per-kind
+  fragmentation — until the project outgrows one folder; then split by concern.
 
 ## Rewrite-in-place
 

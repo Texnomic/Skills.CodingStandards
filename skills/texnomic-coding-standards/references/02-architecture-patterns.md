@@ -10,7 +10,7 @@ The backend is a federation of single-responsibility singletons ("Managers"), ea
 record:
 
 ```csharp
-public class QueueManager(ILogger Logger) : IHostedService
+public sealed class QueueManager(ILogger Logger) : IHostedService
 {
     private readonly ConcurrentDictionary<Target, Channel<Job>> TargetQueues = [];
     // CreateQueue / RemoveQueue / GetQueueReader / GetQueueWriter / HasPendingJobs
@@ -41,9 +41,11 @@ public record Job
 - Producer enqueues, then awaits `Job.TaskSource.Task`.
 - Consumer completes **exactly one** of `SetResult`/`SetException` — an unsignaled job hangs its
   caller forever.
-- Exceptions never fly across the queue boundary: worker internals return
-  `OneOf<TResult, TException>` (errors as values); only `SetException` re-materializes the
-  failure at the awaiting caller; only the API edge converts it to a response.
+- Exceptions never fly across the queue boundary: worker internals return a result **union**
+  (`public union ExecutionResult(Rows, ExecutionManagerException);` — errors as values,
+  [05-error-handling.md](05-error-handling.md)); only `SetException` re-materializes the failure
+  at the awaiting caller; only the API edge converts it to a response. Legacy code returns
+  `OneOf<TResult, TException>` — migrate it to a union whenever you touch it.
 - Prefer bounded `System.Threading.Channels` (`Channel.CreateBounded<TJob>(n)`, backpressure via
   `WriteAsync`, raw `TaskCompletionSource`). TPL Dataflow `BufferBlock<TJob>` with
   `Completed()/Errored()/Canceled()` lifecycle methods is the earlier dialect — same pattern.
@@ -64,7 +66,7 @@ Parallelism = **many keys, one worker per key** — never concurrent access to o
 Base class owns the loop (dequeue/organize/retry); subclass overrides the one work step:
 
 ```csharp
-public class MyWorkerService(...) : WorkerServiceBase<MyWorkerOptions, MyJob>(...)
+public sealed class MyWorkerService(...) : WorkerServiceBase<MyWorkerOptions, MyJob>(...)
 {
     protected override async ValueTask Run(MyJob Job, CancellationToken CancellationToken)
     { /* only the work step */ }
@@ -78,7 +80,9 @@ Adding a family member = Options + Job + Service + one DI registration. No centr
 Dispatch over an **open** set is a registry (DI multi-binding / keyed lookup), not a `switch`:
 extend by registering one more handler, not by editing a central switch. Smell: a ≥ 3-case
 `switch` on a string/type name that grows over time ([07-solid-dry.md](07-solid-dry.md)).
-**Closed** sets (fixed enums) stay switch expressions with a throwing `_` arm.
+**Closed** sets stay switch expressions — declared as a C# 15 `union` or `closed` hierarchy they
+are compiler-checked exhaustive with no `_` arm; enums keep the throwing `_` arm
+([06-code-style.md](06-code-style.md)).
 
 ## 6 — Composition root as host subclass
 

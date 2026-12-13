@@ -39,12 +39,15 @@ are benign and idempotent.)
 ## Errors as values on hot paths
 
 Inside worker loops, catch at the leaf, wrap in the service exception, and **return** it — the
-loop survives; the failure surfaces only through the job's completion:
+loop survives; the failure surfaces only through the job's completion. The result type is a
+C# 15 **union** of success and the service exception:
 
 ```csharp
-private async ValueTask<OneOf<List<JsonObject>, ExecutionManagerException>> ExecuteAsync(...)
+public union ExecutionResult(Rows, ExecutionManagerException);
+
+private async ValueTask<ExecutionResult> ExecuteAsync(...)
 {
-    try { ...; return Result; }
+    try { ...; return Rows; }
     catch (Exception Error)
     {
         return new ExecutionManagerException(Target, Command.CommandText, "Execution Exception.", Error);
@@ -52,9 +55,17 @@ private async ValueTask<OneOf<List<JsonObject>, ExecutionManagerException>> Exec
 }
 
 // the consumer routes the union into the job's reply channel:
-if (Result.IsT0) Job.TaskSource.SetResult(Result.AsT0);
-else             Job.TaskSource.SetException(Result.AsT1);
+switch (Result)
+{
+    case Rows Rows: Job.TaskSource.SetResult(Rows); break;
+    case ExecutionManagerException Error: Job.TaskSource.SetException(Error); break;
+}
 ```
+
+Switch **expressions** over a union are compiler-checked exhaustive — no `_` arm, and adding a
+case type breaks every switch that must handle it (that break is the feature). Legacy code on
+`OneOf<TResult, TException>` encodes the same pattern — migrate it to a union whenever you touch
+such a file.
 
 The HTTP edge converts the typed exception into the wire envelope — data-plane failures are
 **400 with a structured body**, never a raw 500:

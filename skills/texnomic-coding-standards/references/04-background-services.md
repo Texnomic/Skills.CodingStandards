@@ -12,7 +12,7 @@ Two archetypes. Pick first, then copy the matching shape.
 ## The Manager shape
 
 ```csharp
-public class QueueManager(ILogger Logger) : IHostedService
+public sealed class QueueManager(ILogger Logger) : IHostedService
 {
     private readonly ConcurrentDictionary<Target, Channel<Job>> TargetQueues = [];
 
@@ -52,7 +52,7 @@ Method contracts:
 ## The Sweeper shape (PeriodicTimer ritual)
 
 ```csharp
-public class CacheExpiryService(...) : BackgroundService
+public sealed class CacheExpiryService(...) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken StoppingToken)
     {
@@ -121,9 +121,9 @@ private async Task TargetThread(Target Target, ChannelReader<Job> Jobs, Cancella
 
 Job completion is sacred: **every** dequeued job ends in exactly one of
 `SetResult` / `SetException` (or the `Completed()/Errored()/Canceled()` lifecycle dialect). An
-unsignaled job hangs its producer forever. Failures travel as values
-(`OneOf<TResult, TException>`) and surface only through the job's completion
-([05-error-handling.md](05-error-handling.md)).
+unsignaled job hangs its producer forever. Failures travel as values (a result union — legacy
+`OneOf<TResult, TException>` migrates to a union on touch) and surface only through the job's
+completion ([05-error-handling.md](05-error-handling.md)).
 
 Families of similar consumers share a template-method base: the base owns
 dequeue/organize/parallelize, subclasses override `Run(TJob, CancellationToken)`

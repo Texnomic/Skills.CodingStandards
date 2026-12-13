@@ -1,6 +1,6 @@
 ---
 name: texnomic-coding-standards
-description: Opinionated C# house dialect — PascalCase everything (locals included), is-pattern negation, primary constructors, Manager/Service architecture, structured Serilog ritual. Use whenever writing, reviewing, refactoring, or generating ANY C# code in a repository that carries this skill — even one-line edits — so output matches the house dialect instead of default Microsoft conventions.
+description: Opinionated C# house dialect — PascalCase everything (locals included), is-pattern negation, primary constructors, sealed by default, Manager/Service architecture, structured Serilog ritual. Use whenever writing, reviewing, refactoring, or generating ANY C# code in a repository that carries this skill — even one-line edits — so output matches the house dialect instead of default Microsoft conventions.
 license: MIT
 ---
 
@@ -18,10 +18,11 @@ conventions — camelCase locals, `_fields`, `!x`, and if/else value selection a
 | DI registration, config, lifetimes | [03-di-registration](references/03-di-registration.md) |
 | Writing an IHostedService / BackgroundService | [04-background-services](references/04-background-services.md) |
 | Exceptions, logging, cancellation | [05-error-handling](references/05-error-handling.md) |
-| Language idioms: async, locks, records, parsers | [06-code-style](references/06-code-style.md) |
+| Language idioms: async, locks, records, unions, parsers | [06-code-style](references/06-code-style.md) |
 | Refactoring, code review, PR acceptance | [07-solid-dry](references/07-solid-dry.md) |
+| Writing or reviewing tests | [08-testing](references/08-testing.md) |
 
-## 8 non-negotiables — every line of C#
+## 9 non-negotiables — every line of C#
 
 1. **PascalCase everything** — locals, parameters, lambda parameters, loop variables, private
    fields (no `_` prefix), constants.
@@ -35,22 +36,32 @@ conventions — camelCase locals, `_fields`, `!x`, and if/else value selection a
    service/orchestration code. Compress only in hot loops and atomic pairs (`Release(); throw;`).
 5. **Primary constructors** on every DI class; parameters used directly as members, never
    recaptured into fields:
-   `public class CacheManager(ILogger Logger, IOptionsMonitor<ServiceOptions> OptionsMonitor) : IHostedService`
-6. **File-scoped namespace on line 1, zero `using` directives** — every import and alias
+   `public sealed class CacheManager(ILogger Logger, IOptionsMonitor<ServiceOptions> OptionsMonitor) : IHostedService`
+6. **Sealed by default** — every class not designed for inheritance is `sealed`, Managers and
+   Services included. Unsealed = a statement that derivation is intended (template-method bases,
+   `closed` hierarchy roots, `abstract BaseException`).
+7. **File-scoped namespace on line 1, zero `using` directives** — every import and alias
    (`global using ILogger = Serilog.ILogger;`) lives in `GlobalUsings.cs`.
-7. **Caught exceptions are named `Error`** — never `ex`, `e`, `Ex`. No silent catch, ever.
-8. **No nullable reference types** unless the repo already enables them.
+8. **Caught exceptions are named `Error`** — never `ex`, `e`, `Ex`. No silent catch, ever.
+9. **No nullable reference types** unless the repo already enables them.
 
 ## Defaults — pick these unless the file you're editing says otherwise
 
 - `ValueTask` for service-level async (controller actions included); `Task` only for framework
   contracts and long-running loops; `.AsTask()` to bridge into `Task.WhenAll`.
+  **Never write `ConfigureAwait(false)`** — services have no SynchronizationContext; it is noise.
 - Keep async signatures on no-op bodies: `await Task.CompletedTask;`
-- Switch **expressions** with `_ => throw new {Service}Exception($"...")` for value mapping;
-  multi-line ternaries (leading `?`/`:`) over if/else for value selection.
+- Errors and closed choices as **C# 15 unions**:
+  `public union ExecutionResult(Rows, ExecutionError);` — switch expressions over a union are
+  compiler-checked exhaustive, so no `_` arm. Migrate `OneOf<TResult, TException>` to a union
+  whenever you touch code that still uses it.
+- Switch **expressions** for value mapping; over **enums** keep the throwing
+  `_ => throw new {Service}Exception($"...")` arm (enums admit out-of-range values; unions and
+  `closed` hierarchies don't). Multi-line ternaries (leading `?`/`:`) over if/else for selection.
 - Records for data (positional + static `Parse` for identity values; nominal with `init` inputs,
   `set` **only** on members mutated mid-flight). Classes for behavior.
-- Collection expressions: `= [];` fields, `[Item]` literals, `[ .. A, .. B ]` spreads.
+- Collection expressions: `= [];` fields, `[Item]` literals, `[ .. A, .. B ]` spreads, and
+  C# 15 constructor args: `[with(capacity: Values.Length), .. Values]`.
 - `System.Threading.Lock` + `EnterScope()` for sync sections; `SemaphoreSlim(1,1)` +
   `finally { Release(); }` as async mutex; `SemaphoreSlim(N,N)` as reader gate.
 - Config via `IOptionsMonitor<T>`; read `.CurrentValue` at every use site (hot reload).
@@ -70,7 +81,7 @@ conventions — camelCase locals, `_fields`, `!x`, and if/else value selection a
 - Shutdown = announce-drain-announce: `Stopping...` →
   `while (Dict.IsEmpty is false) await Task.Delay(1000, CancellationToken.None);` → `Stopped.`
 - Jobs carry their own reply channel (`TaskCompletionSource` on the job record); workers return
-  errors as values (`OneOf<TResult, TException>`); every dequeued job completes exactly one of
+  errors as values (a result **union**); every dequeued job completes exactly one of
   `SetResult`/`SetException`.
 - API edge: catch exactly the expected service exception → 400 with the structured error
   envelope; the data plane never intentionally 500s.
@@ -97,9 +108,11 @@ commented ASCII tricks; `// ───` section banners. Single-spaced dense code
 
 - [ ] camelCase local/parameter or `_field` anywhere? → PascalCase.
 - [ ] `!x` / `== null` / `!= null` outside a span hot loop? → `is` patterns.
+- [ ] New class missing `sealed` without an inheritance reason? → seal it.
 - [ ] Missing blank lines between statements in service code? → add them.
 - [ ] `catch` variable not named `Error`, or a silent catch? → fix.
 - [ ] `using` directives at the top of a code file? → GlobalUsings.cs.
 - [ ] Interpolated log message, or missing `[{Service}]` + `nameof`? → structured template.
-- [ ] New interface with one implementation? → sealed concrete class.
+- [ ] `ConfigureAwait(false)` anywhere? → delete it.
+- [ ] Touched code still on `OneOf<...>`? → migrate it to a union.
 - [ ] Unchecked `Try*` result in a Manager? → throw the service exception.

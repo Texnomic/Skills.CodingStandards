@@ -1,8 +1,17 @@
 # Code Style — C# Language Idioms
 
 Target: **latest .NET / latest C#**. New language features are adopted aggressively (`.slnx`
-solutions, `System.Threading.Lock`, params collections, collection expressions) — each idiom
-below is a deliberate choice, not novelty.
+solutions, `System.Threading.Lock`, params collections, collection expressions, C# 15 unions and
+`closed` hierarchies) — each idiom below is a deliberate choice, not novelty.
+
+## Sealed by default
+
+Every class not designed for inheritance is `sealed` — Managers, Services, controllers, options
+POCOs, helpers' nested types, test classes. An unsealed class is a statement that derivation is
+intended, and only three kinds of class get to make it: template-method bases
+(`WorkerServiceBase<TOptions, TJob>`), `closed` hierarchy roots, and `abstract` bases
+(`BaseException`). Structs and records holding data follow the same rule (`sealed` on nominal
+record classes intended as leaves of a hierarchy; positional records are leaves by nature).
 
 ## Primary constructors (universal)
 
@@ -10,7 +19,7 @@ Every DI-constructed class uses one. Parameters are PascalCase, named exactly af
 one per line when several, and consumed **directly as members** — never recaptured into fields:
 
 ```csharp
-public class CacheManager(ILogger Logger, IOptionsMonitor<ServiceOptions> OptionsMonitor) : IHostedService
+public sealed class CacheManager(ILogger Logger, IOptionsMonitor<ServiceOptions> OptionsMonitor) : IHostedService
 ```
 
 Traditional constructors survive only where base-chaining forces them (exception classes).
@@ -34,9 +43,11 @@ c is >= '0' and <= '9' or >= 'A' and <= 'Z' or >= 'a' and <= 'z' or '_'
 Bare `!` is tolerated only for terse emptiness checks inside allocation-free hot loops
 (`!Input.IsEmpty`).
 
-**Switch expressions** map value → value, always with a throwing `_` arm naming the service
-exception; **switch statements** are reserved for side-effecting dispatch in parsers (compact
-one-line cases, `case X when` guards, `case 'a' or 'b':` labels):
+**Switch expressions** map value → value. Over an **enum**, always a throwing `_` arm naming the
+service exception (enums admit out-of-range values); over a **union** or `closed` hierarchy, no
+`_` arm — the compiler checks exhaustiveness, and a missing case must be a compile break, not a
+silent fallback. **Switch statements** are reserved for side-effecting dispatch in parsers
+(compact one-line cases, `case X when` guards, `case 'a' or 'b':` labels):
 
 ```csharp
 var StorageDirectory = Storage switch
@@ -59,6 +70,40 @@ and between a log line and the action it describes. Multi-line constructs count 
 
 Single-spacing is reserved for exactly three cases: (a) low-level hot loops, (b) atomically
 paired statements (`X.Release(); throw;`), (c) a guard `return;` directly under its log line.
+
+## Unions and closed hierarchies (C# 15)
+
+- **Unions** are the house shape for "exactly one of these" values — above all errors-as-values
+  on worker hot paths ([05-error-handling.md](05-error-handling.md)):
+
+  ```csharp
+  public union ExecutionResult(Rows, ExecutionManagerException);
+  ```
+
+  Case types are ordinary records/classes; implicit conversions make `return Rows;` just work.
+  Name the union after the decision it represents (`{Noun}Result`, `{Noun}Outcome`), PascalCase
+  like any type, in `Models/`.
+- **Migrate off OneOf**: `OneOf<TResult, TException>` was the pre-C# 15 dialect for the same
+  idea. Whenever you touch a file still using it, convert it to a union (and drop the package
+  reference once the last usage is gone). Do not start anything new on OneOf.
+- **`closed` hierarchies** are for closed sets whose cases carry different data — states,
+  protocol messages. `closed` is implicitly `abstract`, restricts derivation to the declaring
+  assembly, and is not transitive (mark intermediate bases `closed` too). Switch expressions over
+  the direct cases are exhaustive with no `_` arm.
+- **Collection expression arguments** pass constructor args inside the literal — use them instead
+  of falling back to `new()`:
+
+  ```csharp
+  List<string> Names = [with(capacity: Values.Length), .. Values];
+
+  HashSet<string> Lookup = [with(StringComparer.OrdinalIgnoreCase), .. Keys];
+  ```
+
+- **Labeled `break`/`continue`**: the guard-ladder style usually makes labels unnecessary —
+  prefer extracting the inner loop into a method. A label is acceptable inside the hot-path
+  parsing register, where extraction would cost allocations.
+- **Memory safety preview**: do not enable `<LangVersion>preview</LangVersion>` for it; adopt
+  when it ships stable.
 
 ## Records for data, classes for behavior
 
@@ -89,6 +134,8 @@ interface when the second implementation actually appears.
 - CancellationToken: parameter named exactly `CancellationToken`; propagate through the data
   path; explicit `CancellationToken.None` for must-complete work
   ([05-error-handling.md](05-error-handling.md)).
+- **Never `ConfigureAwait(false)`** — services and apps have no SynchronizationContext to escape;
+  the call is noise and its absence is uniform. (This is a whole-codebase decision, not per-file.)
 
 ## Locking taxonomy
 
@@ -109,6 +156,10 @@ interface when the second implementation actually appears.
   Prefer `= [];` over `= new();` in new code.
 - Expression-bodied members (`=>`) for any single-expression member, including multi-line LINQ
   chains.
+- The C# 14 `field` keyword wherever a property needs trivial accessor logic
+  (`public int Count { get; private set => field = Math.Max(0, value); }`) — it deletes the
+  manual backing field. Declare an explicit PascalCase field only when members other than the
+  property's own accessors read it.
 
 ## High-performance parsing register
 
