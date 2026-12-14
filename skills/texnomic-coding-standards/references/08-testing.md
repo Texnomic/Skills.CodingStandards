@@ -129,6 +129,13 @@ always the same bytes; delete the folder to force a re-fetch.
 Every test must be able to fail on a plausible regression. Before keeping a test, answer:
 *"what code change would make this go red?"* No answer — no test.
 
+**Beware confirmation-shaped testing**: the implementer choreographs the scenarios the
+implementation handles. Nobody wrote the adversarial permutations — close order, mode switches
+mid-session, checkpoints racing writers — because the test list came from the code, not from the
+protocol. Derive the test list from the **contract** (the spec, the protocol, the documented
+behavior) before reading the implementation; then every hole in the implementation is a test the
+contract demanded, not one the code suggested.
+
 - No body-less, commented-out, or permanently-`Skip`ped tests; implement or delete.
 - Never assert the arrange: `Assert.NotNull(Thing)` right after constructing `Thing` proves
   nothing.
